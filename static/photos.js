@@ -2,7 +2,8 @@
   "use strict";
 
   const strip = document.querySelector("[data-photos-strip]");
-  const frames = Array.from(document.querySelectorAll(".photos-frame"));
+  const filmSegments = Array.from(document.querySelectorAll(".photos-frame"));
+  const frames = filmSegments.filter((frame) => frame.hasAttribute("data-index"));
   const viewer = document.querySelector("[data-viewer]");
   const viewerImages = Array.from(document.querySelectorAll("[data-viewer-image]"));
   const closeButton = document.querySelector("[data-viewer-close]");
@@ -44,6 +45,10 @@
   let transitionTimer = 0;
   let scrollIdleTimer = 0;
   let resizeTimer = 0;
+  let filmAnimationFrame = 0;
+  let filmViewportWidth = 0;
+  let filmGeometry = [];
+  let frameGeometry = [];
   let savedStripState = null;
   let returnFocus = null;
   let soundMuted = false;
@@ -74,10 +79,7 @@
   }
 
   function scrollLeftFor(frame) {
-    const stripRect = strip.getBoundingClientRect();
-    const frameRect = frame.getBoundingClientRect();
-    return strip.scrollLeft + frameRect.left - stripRect.left -
-      (strip.clientWidth - frame.clientWidth) / 2;
+    return frame.offsetLeft - (strip.clientWidth - frame.offsetWidth) / 2;
   }
 
   function goToStripIndex(index, behavior = "smooth", playSound = true) {
@@ -90,13 +92,12 @@
   }
 
   function nearestStripIndex() {
-    const stripCenter = strip.getBoundingClientRect().left + strip.clientWidth / 2;
+    const stripCenter = strip.scrollLeft + strip.clientWidth / 2;
     let nearestIndex = 0;
     let nearestDistance = Infinity;
 
-    frames.forEach((frame, index) => {
-      const rect = frame.getBoundingClientRect();
-      const distance = Math.abs(rect.left + rect.width / 2 - stripCenter);
+    frameGeometry.forEach((geometry, index) => {
+      const distance = Math.abs(geometry.left + geometry.width / 2 - stripCenter);
       if (distance < nearestDistance) {
         nearestDistance = distance;
         nearestIndex = index;
@@ -104,6 +105,65 @@
     });
 
     return nearestIndex;
+  }
+
+  function updateFilmCurve() {
+    filmAnimationFrame = 0;
+    if (!filmViewportWidth) {
+      return;
+    }
+
+    const mobile = filmViewportWidth <= 700;
+    const compact = filmViewportWidth <= 900;
+    const verticalAmplitude = mobile ? 44 : compact ? 58 : 100;
+    const depthAmplitude = mobile ? 210 : compact ? 280 : 400;
+    const frequency = mobile ? 0.85 : 1.35;
+    const depthOffset = compact ? 0.25 : 0.22;
+    const scrollLeft = strip.scrollLeft;
+
+    filmSegments.forEach((frame, index) => {
+      const geometry = filmGeometry[index];
+      const relativeX = (
+        geometry.left + geometry.width / 2 - scrollLeft - filmViewportWidth / 2
+      ) / filmViewportWidth;
+      const phase = relativeX * frequency;
+      const y = verticalAmplitude * Math.sin(phase);
+      const z = depthAmplitude * (Math.cos(phase) - depthOffset);
+      const slopeZ = -depthAmplitude * frequency * Math.sin(phase) / filmViewportWidth;
+      const yaw = -Math.atan(slopeZ) * 180 / Math.PI;
+      const slopeY = verticalAmplitude * frequency * Math.cos(phase) / filmViewportWidth;
+      const roll = Math.atan(slopeY * Math.cos(yaw * Math.PI / 180)) * 180 / Math.PI;
+      const opacity = Math.max(0.68, 0.98 - Math.abs(relativeX) * 0.12);
+
+      frame.style.setProperty("--film-y", `${y.toFixed(2)}px`);
+      frame.style.setProperty("--film-z", `${z.toFixed(2)}px`);
+      frame.style.setProperty("--film-roll", `${roll.toFixed(2)}deg`);
+      frame.style.setProperty("--film-yaw", `${yaw.toFixed(2)}deg`);
+      frame.style.setProperty("--film-opacity", opacity.toFixed(3));
+    });
+  }
+
+  function requestFilmUpdate() {
+    if (!filmAnimationFrame) {
+      filmAnimationFrame = window.requestAnimationFrame(updateFilmCurve);
+    }
+  }
+
+  function measureFilmGeometry() {
+    filmViewportWidth = strip.clientWidth;
+    filmGeometry = filmSegments.map((frame) => ({
+      left: frame.offsetLeft,
+      width: frame.offsetWidth,
+    }));
+    frameGeometry = frames.map((frame) => ({
+      left: frame.offsetLeft,
+      width: frame.offsetWidth,
+    }));
+
+    filmSegments.forEach((frame, index) => {
+      frame.style.setProperty("--film-offset", `${filmGeometry[index].left}px`);
+    });
+    requestFilmUpdate();
   }
 
   function loadDecodedImage(src, priority) {
@@ -596,12 +656,13 @@
   viewer.addEventListener("wheel", viewerWheelHandler, { passive: false });
 
   strip.addEventListener("scroll", () => {
+    requestFilmUpdate();
     if (viewerOpen) {
       return;
     }
     window.clearTimeout(scrollIdleTimer);
     scrollIdleTimer = window.setTimeout(() => {
-      setStripIndex(nearestStripIndex(), true);
+      goToStripIndex(nearestStripIndex(), "smooth", true);
     }, 140);
   }, { passive: true });
 
@@ -611,6 +672,7 @@
     }
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
+      measureFilmGeometry();
       const currentScrollBehavior = strip.style.scrollBehavior;
       strip.style.scrollBehavior = "auto";
       goToStripIndex(stripIndex, "auto", false);
@@ -621,6 +683,13 @@
   frames.forEach((frame, index) => {
     frame.addEventListener("click", () => openViewer(index));
   });
+  filmSegments
+    .filter((frame) => frame.hasAttribute("data-leader-index"))
+    .forEach((frame) => {
+      frame.addEventListener("click", () => {
+        openViewer(Number(frame.dataset.leaderIndex));
+      });
+    });
 
   soundToggle.addEventListener("click", () => setMuted(!soundMuted));
   closeButton.addEventListener("click", closeViewer);
@@ -687,6 +756,7 @@
     window.clearTimeout(scrollIdleTimer);
     window.clearTimeout(resizeTimer);
     window.clearTimeout(transitionTimer);
+    window.cancelAnimationFrame(filmAnimationFrame);
     cancelImageRequests();
     if (audioContext && audioContext.state !== "closed") {
       audioContext.close().catch((error) => {
@@ -695,10 +765,10 @@
     }
   }, { once: true });
 
-  requestAnimationFrame(() => {
-    strip.scrollTo({
-      left: scrollLeftFor(frames[stripIndex]),
-      behavior: "auto",
-    });
-  });
+  measureFilmGeometry();
+  const initialScrollBehavior = strip.style.scrollBehavior;
+  strip.style.scrollBehavior = "auto";
+  strip.scrollLeft = scrollLeftFor(frames[stripIndex]);
+  strip.style.scrollBehavior = initialScrollBehavior;
+  updateFilmCurve();
 })();

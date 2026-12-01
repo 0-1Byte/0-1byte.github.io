@@ -19,6 +19,21 @@
   {{- if $photos }}
   <div class="photos-strip" data-photos-strip>
     <div class="photos-strip__track" role="list" aria-label="Photos">
+      {{- if gt (len $photos) 1 }}
+      {{- $lastIndex := sub (len $photos) 1 }}
+      {{- range $index := slice (sub $lastIndex 1) $lastIndex }}
+      {{- $photo := index $photos $index }}
+      <button class="photos-frame photos-frame--leader" type="button" role="listitem"
+        data-leader-index="{{ $index }}"
+        aria-label="View photo {{ add $index 1 }}">
+        <span class="photos-frame__image">
+          <img src="{{ $photo.thumbnail.RelPermalink }}"
+            width="{{ $photo.thumbnail.Width }}" height="{{ $photo.thumbnail.Height }}"
+            alt="" decoding="async" fetchpriority="low" loading="eager">
+        </span>
+      </button>
+      {{- end }}
+      {{- end }}
       {{- range $index, $photo := $photos }}
       <button class="photos-frame{{ if eq $index 0 }} is-current{{ end }}" type="button" role="listitem"
         data-index="{{ $index }}"
@@ -32,11 +47,28 @@
         data-desktop-width="{{ $photo.desktopSize.Width }}"
         data-desktop-height="{{ $photo.desktopSize.Height }}"
         aria-label="View photo {{ add $index 1 }}">
-        <img src="{{ $photo.thumbnail.RelPermalink }}"
-          width="{{ $photo.thumbnail.Width }}" height="{{ $photo.thumbnail.Height }}"
-          alt="" decoding="async" fetchpriority="{{ if eq $index 0 }}high{{ else }}low{{ end }}"
-          loading="{{ if eq $index 0 }}eager{{ else }}lazy{{ end }}">
+        <span class="photos-frame__number" aria-hidden="true">{{ printf "%02d" (add $index 1) }}</span>
+        <span class="photos-frame__image">
+          <img src="{{ $photo.thumbnail.RelPermalink }}"
+            width="{{ $photo.thumbnail.Width }}" height="{{ $photo.thumbnail.Height }}"
+            alt="" decoding="async" fetchpriority="{{ if eq $index 0 }}high{{ else }}low{{ end }}"
+            loading="{{ if eq $index 0 }}eager{{ else }}lazy{{ end }}">
+        </span>
       </button>
+      {{- end }}
+      {{- if gt (len $photos) 1 }}
+      {{- range $index := slice 0 1 }}
+      {{- $photo := index $photos $index }}
+      <button class="photos-frame photos-frame--leader photos-frame--trailer" type="button" role="listitem"
+        data-leader-index="{{ $index }}"
+        aria-label="View photo {{ add $index 1 }}">
+        <span class="photos-frame__image">
+          <img src="{{ $photo.thumbnail.RelPermalink }}"
+            width="{{ $photo.thumbnail.Width }}" height="{{ $photo.thumbnail.Height }}"
+            alt="" decoding="async" fetchpriority="low" loading="eager">
+        </span>
+      </button>
+      {{- end }}
       {{- end }}
     </div>
   </div>
@@ -60,5 +92,5 @@
   </div>
   {{- end }}
 </section>
-<script src="{{ "photos.js" | relURL }}?v=7" defer></script>
+<script src="{{ "photos.js" | relURL }}?v=9" defer></script>
 {{- end }}
