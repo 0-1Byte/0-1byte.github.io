@@ -3321,5 +3321,20 @@
     "producers": "Lady Gaga, Dave Cobb",
     "label": "Interscope Records",
     "img": "lady-gaga-always-remember-us-this-way-3b2a2bda"
+  },
+  {
+    "id": "anastacia-defeated",
+    "title": "Defeated",
+    "artist": "Anastacia",
+    "lyricist": "Anastacia Newkirk, Damon Sharpe, Jonathan Rotem (J.R. Rotem)",
+    "composer": "Anastacia Newkirk, Damon Sharpe, Jonathan Rotem (J.R. Rotem)",
+    "songwriters": "Anastacia Newkirk, Damon Sharpe, Jonathan Rotem (J.R. Rotem)",
+    "cover": "/music/assets/anastacia-heavy-rotation.jpg",
+    "album": "Heavy Rotation",
+    "tags": [
+      "Pop"
+    ],
+    "url": "https://www.youtube.com/watch?v=ccxLEmHk40Y",
+    "img": "anastacia-heavy-rotation-3367c4aa"
   }
 ]

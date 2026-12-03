@@ -93,5 +93,22 @@
     "url": "https://book.douban.com/subject/37124066/",
     "id": "心态制胜",
     "img": "心态制胜-ce24e5a7"
+  },
+  {
+    "id": "倦怠社会",
+    "title": "倦怠社会",
+    "author": "[德] 韩炳哲（Byung-Chul Han）",
+    "translator": "王一力",
+    "originalTitle": "Müdigkeitsgesellschaft",
+    "publisher": "中信出版集团",
+    "year": 2019,
+    "isbn": "978-7-5217-0469-3",
+    "binding": "精装",
+    "edition": "中文版",
+    "cover": "https://img3.doubanio.com/view/subject/l/public/s33300502.jpg",
+    "fallbackCover": "https://books.google.com/books/content?id=GDWwzQEACAAJ&printsec=frontcover&img=1&zoom=3",
+    "status": "",
+    "note": "",
+    "url": "https://book.douban.com/subject/33442259/"
   }
 ]
