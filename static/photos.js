@@ -7,9 +7,8 @@
   const viewer = document.querySelector("[data-viewer]");
   const viewerImages = Array.from(document.querySelectorAll("[data-viewer-image]"));
   const closeButton = document.querySelector("[data-viewer-close]");
-  const soundToggle = document.querySelector("[data-sound-toggle]");
 
-  if (!strip || !frames.length || !viewer || viewerImages.length !== 2 || !closeButton || !soundToggle) {
+  if (!strip || !frames.length || !viewer || viewerImages.length !== 2 || !closeButton) {
     return;
   }
 
@@ -567,11 +566,6 @@
 
   function setMuted(muted) {
     soundMuted = muted;
-    soundToggle.setAttribute("aria-pressed", String(muted));
-    soundToggle.setAttribute(
-      "aria-label",
-      muted ? "Unmute film advance sound" : "Mute film advance sound",
-    );
   }
 
   function createWheelHandler(moveBy) {
@@ -691,7 +685,6 @@
       });
     });
 
-  soundToggle.addEventListener("click", () => setMuted(!soundMuted));
   closeButton.addEventListener("click", closeViewer);
   viewer.addEventListener("click", (event) => {
     if (event.target === viewer) {

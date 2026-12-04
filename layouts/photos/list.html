@@ -72,17 +72,6 @@
       {{- end }}
     </div>
   </div>
-  <button class="photos-sound-toggle" type="button" data-sound-toggle
-    aria-label="Mute film advance sound" aria-pressed="false">
-    <svg class="photos-sound-toggle__on" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4.5 9v6h4l5 4V5l-5 4h-4Z" />
-      <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11" />
-    </svg>
-    <svg class="photos-sound-toggle__off" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4.5 9v6h4l5 4V5l-5 4h-4Z" />
-      <path d="m17 9 5 6m0-6-5 6" />
-    </svg>
-  </button>
   <div class="photos-viewer" data-viewer hidden role="dialog" aria-modal="true" aria-label="Photo viewer" tabindex="-1">
     <img class="photos-viewer__image is-active" data-viewer-image alt="" role="img" aria-hidden="true" decoding="async">
     <img class="photos-viewer__image" data-viewer-image alt="" aria-hidden="true" decoding="async">
@@ -92,5 +81,5 @@
   </div>
   {{- end }}
 </section>
-<script src="{{ "photos.js" | relURL }}?v=9" defer></script>
+<script src="{{ "photos.js" | relURL }}?v=10" defer></script>
 {{- end }}
