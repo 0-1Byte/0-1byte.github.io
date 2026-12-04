@@ -62,7 +62,7 @@
   }
 
   async function loadBooks() {
-    const url = `${base}books.json?v=4`;
+    const url = `${base}books.json?v=5`;
     setCollectionLoading(error, "书籍数据");
     const result = await fetchCollectionJson(url);
 

@@ -3336,5 +3336,37 @@
     ],
     "url": "https://www.youtube.com/watch?v=ccxLEmHk40Y",
     "img": "anastacia-heavy-rotation-3367c4aa"
+  },
+  {
+    "id": "kelly-clarkson-because-of-you",
+    "title": "Because of You",
+    "artist": "Kelly Clarkson",
+    "cover": "/music/assets/kelly-clarkson-because-of-you.jpg",
+    "lyricist": "Kelly Clarkson, David Hodges, Ben Moody",
+    "composer": "Kelly Clarkson, David Hodges, Ben Moody",
+    "songwriters": "Kelly Clarkson, David Hodges, Ben Moody",
+    "album": "Breakaway",
+    "year": 2004,
+    "tags": [
+      "Pop"
+    ],
+    "url": "https://www.youtube.com/watch?v=jLxo6eKqVRU",
+    "img": "kelly-clarkson-because-of-you-3ed7d0af"
+  },
+  {
+    "id": "adele-rumour-has-it",
+    "title": "Rumour Has It",
+    "artist": "Adele",
+    "cover": "/music/assets/adele-rumour-has-it.jpg",
+    "lyricist": "Adele Adkins, Ryan Tedder",
+    "composer": "Adele Adkins, Ryan Tedder",
+    "songwriters": "Adele Adkins, Ryan Tedder",
+    "album": "21",
+    "year": 2011,
+    "tags": [
+      "Pop"
+    ],
+    "url": "https://www.youtube.com/watch?v=C1G3jmtoOfk",
+    "img": "adele-rumour-has-it-0b8fdc83"
   }
 ]

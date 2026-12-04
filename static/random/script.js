@@ -42,7 +42,7 @@
       label: "Music",
       emoji: "🎵",
       kind: "Song",
-      file: "/music/songs.json?v=2",
+      file: "/music/songs.json?v=3",
       shape: SHAPE.square,
       assetDir: "/music/assets",
       // songs.json: title / artist / album / year / cover / img / url
@@ -61,7 +61,7 @@
       label: "Books",
       emoji: "📖",
       kind: "Book",
-      file: "/book/books.json?v=2",
+      file: "/book/books.json?v=3",
       shape: SHAPE.portrait,
       assetDir: "/book/covers/opt",
       // books.json: title / author / cover / img / fallbackCover / url
