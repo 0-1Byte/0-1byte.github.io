@@ -23,7 +23,7 @@
       {{- $lastIndex := sub (len $photos) 1 }}
       {{- range $index := slice (sub $lastIndex 1) $lastIndex }}
       {{- $photo := index $photos $index }}
-      <button class="photos-frame photos-frame--leader" type="button" role="listitem"
+      <button class="photos-frame photos-frame--leader{{ if lt $photo.thumbnail.Width $photo.thumbnail.Height }} photos-frame--portrait{{ end }}" type="button" role="listitem"
         data-leader-index="{{ $index }}"
         aria-label="View photo {{ add $index 1 }}">
         <span class="photos-frame__image">
@@ -35,7 +35,7 @@
       {{- end }}
       {{- end }}
       {{- range $index, $photo := $photos }}
-      <button class="photos-frame{{ if eq $index 0 }} is-current{{ end }}" type="button" role="listitem"
+      <button class="photos-frame{{ if eq $index 0 }} is-current{{ end }}{{ if lt $photo.thumbnail.Width $photo.thumbnail.Height }} photos-frame--portrait{{ end }}" type="button" role="listitem"
         data-index="{{ $index }}"
         data-thumbnail="{{ $photo.thumbnail.RelPermalink }}"
         data-thumbnail-width="{{ $photo.thumbnail.Width }}"
@@ -47,7 +47,6 @@
         data-desktop-width="{{ $photo.desktopSize.Width }}"
         data-desktop-height="{{ $photo.desktopSize.Height }}"
         aria-label="View photo {{ add $index 1 }}">
-        <span class="photos-frame__number" aria-hidden="true">{{ printf "%02d" (add $index 1) }}</span>
         <span class="photos-frame__image">
           <img src="{{ $photo.thumbnail.RelPermalink }}"
             width="{{ $photo.thumbnail.Width }}" height="{{ $photo.thumbnail.Height }}"
@@ -59,7 +58,7 @@
       {{- if gt (len $photos) 1 }}
       {{- range $index := slice 0 1 }}
       {{- $photo := index $photos $index }}
-      <button class="photos-frame photos-frame--leader photos-frame--trailer" type="button" role="listitem"
+      <button class="photos-frame photos-frame--leader photos-frame--trailer{{ if lt $photo.thumbnail.Width $photo.thumbnail.Height }} photos-frame--portrait{{ end }}" type="button" role="listitem"
         data-leader-index="{{ $index }}"
         aria-label="View photo {{ add $index 1 }}">
         <span class="photos-frame__image">
@@ -81,5 +80,5 @@
   </div>
   {{- end }}
 </section>
-<script src="{{ "photos.js" | relURL }}?v=10" defer></script>
+<script src="{{ "photos.js" | relURL }}?v=11" defer></script>
 {{- end }}
