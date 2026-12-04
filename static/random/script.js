@@ -61,7 +61,7 @@
       label: "Books",
       emoji: "📖",
       kind: "Book",
-      file: "/book/books.json?v=3",
+      file: "/book/books.json?v=4",
       shape: SHAPE.portrait,
       assetDir: "/book/covers/opt",
       // books.json: title / author / cover / img / fallbackCover / url

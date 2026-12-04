@@ -48,7 +48,7 @@ print("B. 数据源可达性")
 print("=" * 90)
 SRC = {
     "Music": "/music/songs.json?v=3",
-    "Books": "/book/books.json?v=2",
+    "Books": "/book/books.json?v=4",
     "Films": "/film/films.json?v=2",
     "TV": "/tv/tvs.json?v=2",
     "Docu": "/docu/docus.json?v=2",
