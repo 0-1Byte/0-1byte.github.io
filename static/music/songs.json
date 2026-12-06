@@ -3368,5 +3368,73 @@
     ],
     "url": "https://www.youtube.com/watch?v=C1G3jmtoOfk",
     "img": "adele-rumour-has-it-0b8fdc83"
+  },
+  {
+    "id": "mayday-知足",
+    "title": "知足",
+    "artist": "五月天",
+    "cover": "/music/assets/mayday-%E7%9F%A5%E8%B6%B3.jpg",
+    "lyricist": "阿信（陈信宏）",
+    "composer": "阿信（陈信宏）",
+    "songwriters": "阿信（陈信宏）",
+    "album": "知足 just my pride 最真杰作选",
+    "year": 2005,
+    "tags": [
+      "国语流行乐"
+    ],
+    "url": "https://www.youtube.com/watch?v=xKWoLDsJJKo",
+    "label": "滚石唱片",
+    "img": "mayday-知足-5912e94b"
+  },
+  {
+    "id": "deca-joins-海浪",
+    "title": "海浪",
+    "artist": "deca joins",
+    "cover": "/music/assets/deca-joins-%E6%B5%B7%E6%B5%AA.jpg",
+    "lyricist": "郑敬儒（Cheng Ching-Ju）",
+    "composer": "郑敬儒（Cheng Ching-Ju）",
+    "songwriters": "郑敬儒（Cheng Ching-Ju）",
+    "arrangement": "deca joins",
+    "album": "Go Slow",
+    "year": 2018,
+    "tags": [
+      "另类音乐"
+    ],
+    "url": "https://www.youtube.com/watch?v=FonjL7DQAUQ",
+    "label": "2670 Records",
+    "img": "deca-joins-海浪-a1c9bea6"
+  },
+  {
+    "id": "chenyixun-苦瓜",
+    "title": "苦瓜",
+    "artist": "陈奕迅",
+    "cover": "/music/assets/eason-chan-%E8%8B%A6%E7%93%9C.jpg",
+    "lyricist": "黄伟文（Wyman Wong）",
+    "composer": "章霈迎（Kenix Cheang）",
+    "album": "Stranger Under My Skin",
+    "year": 2011,
+    "tags": [
+      "广东歌/香港流行乐"
+    ],
+    "url": "https://music.apple.com/tw/album/%E8%8B%A6%E7%93%9C/1443711302?i=1443711694&uo=4",
+    "label": "Cinepoly Records",
+    "img": "eason-chan-苦瓜-68c8660f"
+  },
+  {
+    "id": "soko-we-might-be-dead-by-tomorrow",
+    "title": "We Might Be Dead By Tomorrow",
+    "artist": "SoKo",
+    "cover": "/music/assets/soko-we-might-be-dead-by-tomorrow.jpg",
+    "lyricist": "SoKo",
+    "composer": "SoKo",
+    "songwriters": "SoKo（Stephanie Sokolinski）",
+    "album": "I Thought I Was An Alien",
+    "year": 2012,
+    "tags": [
+      "Alternative"
+    ],
+    "url": "https://soko.bandcamp.com/track/we-might-be-dead-by-tomorrow",
+    "label": "Babycat Records / Because Music",
+    "img": "soko-we-might-be-dead-by-tomorrow-146a56cc"
   }
 ]
