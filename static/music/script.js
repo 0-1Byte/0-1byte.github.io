@@ -4,26 +4,47 @@
   const MUSIC_BASE = "/music/";
   const DATA_VERSION = "9";        // songs.json 有更新时改这个数字即可破缓存
   const MOMENTS_VERSION = "1";
-  const EAGER_COUNT = 4;           // Prioritize the first covers; the rest load lazily.
   const WIDTHS = [240, 320, 480];  // 与 optimize_music_covers.py 的产出档位一致
 
   const grid = document.getElementById("song-grid");
   const count = document.getElementById("song-count");
   const error = document.getElementById("error");
   const selectedTitle = document.getElementById("selected-title");
+  const selectedArtist = document.getElementById("selected-artist");
+  const momentToggle = document.getElementById("moment-toggle");
   const search = document.getElementById("music-search");
   const searchInput = document.getElementById("music-search-input");
   const searchToggle = document.getElementById("music-search-toggle");
   const searchClear = document.getElementById("music-search-clear");
   const searchResults = document.getElementById("music-search-results");
   let songs = [];
+  let cards = [];
+  let visibleCards = new Set();
   let searchCatalog = [];
   let selectedIndex = 0;
+  let settledIndex = 0;
+  let selectionOriginIndex = 0;
+  let galleryPosition = 0;
+  let galleryTarget = 0;
+  let galleryVelocity = 0;
+  let sleeveSize = 260;
+  let animationFrame = 0;
+  let lastFrameTime = 0;
+  let resizeFrame = 0;
+  let wheelSettleTimer = 0;
+  let selectionIntent = false;
+  let focusAfterMotion = false;
+  let dragging = false;
+  let dragState = null;
+  let suppressClick = false;
   let searchMatches = [];
   let activeSearchIndex = -1;
   let momentsBySongId = new Map();
   let userSelectionPending = false;
   let momentRequestId = 0;
+  let activeMomentSongId = "";
+  let momentsLoaded = false;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const momentAudio = new Audio();
   momentAudio.preload = "auto";
   momentAudio.playsInline = true;
@@ -40,6 +61,8 @@
     momentAudio.currentTime = 0;
     momentAudio.removeAttribute("src");
     momentAudio.load();
+    activeMomentSongId = "";
+    updateMomentToggle();
   }
 
   function playMomentForSong(song) {
@@ -48,17 +71,54 @@
     const moment = momentsBySongId.get(String(song.id));
     if (!moment || typeof moment.source !== "string" || !moment.source.trim()) return;
     const requestId = momentRequestId;
+    activeMomentSongId = String(song.id);
     momentAudio.src = resolveMomentSource(moment.source.trim());
     momentAudio.load();
+    updateMomentToggle();
     const playRequest = momentAudio.play();
     if (playRequest && typeof playRequest.catch === "function") {
-      playRequest.catch(() => {
+      playRequest.catch(caught => {
         if (requestId !== momentRequestId) return;
+        updateMomentToggle();
+        if (caught?.name !== "NotAllowedError") {
+          console.error("[music moments] 播放失败:", caught);
+        }
       });
     }
   }
 
   momentAudio.addEventListener("ended", stopMoment);
+  momentAudio.addEventListener("play", updateMomentToggle);
+  momentAudio.addEventListener("pause", updateMomentToggle);
+
+  function updateMomentToggle() {
+    if (!momentToggle) return;
+    const song = songs[selectedIndex];
+    const moment = song && momentsBySongId.get(String(song.id));
+    momentToggle.hidden = !moment;
+    const isPlaying = activeMomentSongId === String(song?.id || "") && !momentAudio.paused;
+    const label = isPlaying ? "暂停 Moment" : "播放 Moment";
+    momentToggle.setAttribute("aria-label", label);
+    momentToggle.title = label;
+    momentToggle.querySelector(".moment-toggle-icon").textContent = isPlaying ? "Ⅱ" : "▶";
+  }
+
+  function toggleMomentPlayback() {
+    const song = songs[selectedIndex];
+    if (!song || !momentsBySongId.has(String(song.id))) return;
+    if (activeMomentSongId === String(song.id) && !momentAudio.paused) {
+      momentAudio.pause();
+      return;
+    }
+    if (activeMomentSongId === String(song.id) && momentAudio.currentSrc) {
+      const playRequest = momentAudio.play();
+      if (playRequest && typeof playRequest.catch === "function") {
+        playRequest.catch(caught => console.error("[music moments] 播放失败:", caught));
+      }
+      return;
+    }
+    playMomentForSong(song);
+  }
 
   async function loadMoments() {
     const url = `${MUSIC_BASE}moments.json?v=${MOMENTS_VERSION}`;
@@ -109,10 +169,12 @@
         console.error(`[music moments] ${detail}`);
         showCollectionError(error, { url, kind: "data", reason: "Moments 配置错误", detail });
       }
+      momentsLoaded = true;
       if (userSelectionPending && songs[selectedIndex]) {
         userSelectionPending = false;
         playMomentForSong(songs[selectedIndex]);
       }
+      updateMomentToggle();
     } catch (caught) {
       momentsBySongId = new Map();
       const detail = caught instanceof Error ? caught.message : String(caught);
@@ -310,7 +372,7 @@
 
   function selectSearchResult(index) {
     if (!Number.isInteger(index) || index < 0 || index >= songs.length) return;
-    updateWall(index, false, true);
+    moveToSong(index);
     closeSearch();
   }
 
@@ -372,7 +434,7 @@
   }
 
   /* Keep srcset selection aligned with the responsive sleeve sizes in style.css. */
-  const SIZES = "(max-width: 359px) 132px, (max-width: 600px) 150px, (max-width: 850px) 220px, 270px";
+  const SIZES = "(max-width: 359px) 140px, (max-width: 600px) 180px, (max-width: 850px) 230px, 290px";
 
   /* 新版封面：多尺寸 WebP + srcset/sizes，JPG 仅作加载失败兜底。
      img 主干名来自 songs.json（由 tools/optimize_music_covers.py 生成），
@@ -380,7 +442,7 @@
   function responsiveCover(song, index, title, prioritize = false) {
     const fallback = resolveAsset(song.cover);
     const base = safeText(song.img).trim();
-    const eager = prioritize || index < EAGER_COUNT;
+    const eager = prioritize;
 
     const loading = eager
       ? 'loading="eager" fetchpriority="high"'
@@ -388,16 +450,19 @@
 
     if (!base) {
       // 没有衍生图信息（例如老数据）——直接用原图，行为与旧版一致
-      return `<img class="cover" src="${escapeHtml(fallback)}" alt="${escapeHtml(title)}" width="480" height="480" ${loading} decoding="async">`;
+      const source = eager ? `src="${escapeHtml(fallback)}"` : `data-src="${escapeHtml(fallback)}"`;
+      return `<img class="cover" draggable="false" ${source} alt="${escapeHtml(title)}" width="480" height="480" ${loading} decoding="async">`;
     }
 
     const srcset = WIDTHS.map(w => `${MUSIC_BASE}assets/${base}-${w}.webp ${w}w`).join(", ");
+    const sources = eager
+      ? `src="${escapeHtml(`${MUSIC_BASE}assets/${base}-480.webp`)}" srcset="${escapeHtml(srcset)}" sizes="${escapeHtml(SIZES)}"`
+      : `data-src="${escapeHtml(`${MUSIC_BASE}assets/${base}-480.webp`)}" data-srcset="${escapeHtml(srcset)}" data-sizes="${escapeHtml(SIZES)}"`;
 
     return `<img
           class="cover"
-          src="${escapeHtml(`${MUSIC_BASE}assets/${base}-480.webp`)}"
-          srcset="${escapeHtml(srcset)}"
-          sizes="${escapeHtml(SIZES)}"
+          draggable="false"
+          ${sources}
           alt="${escapeHtml(title)}"
           width="480" height="480"
           data-fallback="${escapeHtml(fallback)}"
@@ -408,7 +473,6 @@
 
   function render(songList) {
     songs = songList;
-    const initialIndex = Math.min(getWallRadius(), songs.length - 1);
     searchCatalog = songs.map((song, index) => {
       const title = safeText(song.title);
       const artist = safeText(song.artist);
@@ -427,7 +491,7 @@
       const title = safeText(song.title);
       const lyricist = safeText(song.lyricist);
       const composer = safeText(song.composer) || "未找到曲作者";
-      const image = responsiveCover(song, index, title, index === initialIndex);
+      const image = responsiveCover(song, index, title);
 
       const credits = `
         <div class="credit-overlay" aria-label="${escapeHtml(`${title} 词曲作者`)}">
@@ -442,6 +506,10 @@
       return `
         <article class="song-card" role="listitem">
           <div class="cover-stage">
+            <div class="record-label" aria-hidden="true">
+              <span class="record-label-title">${escapeHtml(title)}</span>
+              <span class="record-label-artist">${escapeHtml(song.artist || "")}</span>
+            </div>
             <button class="cover-select" type="button" data-index="${index}" aria-pressed="false" aria-label="选择唱片：${escapeHtml(title)}" tabindex="-1">
               <span class="sleeve-shell">
                 <span class="sleeve-face sleeve-face--back" aria-hidden="true"></span>
@@ -463,20 +531,21 @@
 
     count.textContent = `${songs.length} ${songs.length === 1 ? "song" : "songs"}`;
     bindCoverFallback();
-    if (songs.length) updateWall(initialIndex);
+    cards = Array.from(grid.querySelectorAll(".song-card"));
+    measureGallery();
+    const initialIndex = songs.length ? Math.min(getWallRadius(), songs.length - 1) : 0;
+    selectedIndex = -1;
+    settledIndex = initialIndex;
+    selectionOriginIndex = initialIndex;
+    galleryPosition = initialIndex;
+    galleryTarget = initialIndex;
+    if (songs.length) renderGallery();
   }
 
   function bindSelection() {
-    let swipeStart = null;
-    let suppressClick = false;
-
     const clampIndex = value => {
       if (!songs.length) return 0;
       return Math.min(Math.max(value, 0), songs.length - 1);
-    };
-
-    const resetSwipe = () => {
-      swipeStart = null;
     };
 
     grid.addEventListener("click", event => {
@@ -490,144 +559,321 @@
       const button = event.target.closest(".cover-select");
       if (!button || !grid.contains(button)) return;
       const index = Number(button.dataset.index);
-      updateWall(index, false, true);
-      if (window.matchMedia("(hover: none)").matches && selectedIndex === index) {
+      const wasSelected = Math.round(galleryTarget) === index;
+      moveToSong(index);
+      if (window.matchMedia("(hover: none)").matches && wasSelected) {
         const card = button.closest(".song-card");
         if (card) card.classList.toggle("is-credits-open");
       }
     });
 
     grid.addEventListener("pointerdown", event => {
-      if (event.pointerType !== "touch") return;
-      if (swipeStart) return;
-      swipeStart = {
+      if ((event.pointerType !== "touch" && event.button !== 0) || dragState) return;
+      if (event.target.closest(".external")) return;
+      suppressClick = false;
+      dragState = {
         pointerId: event.pointerId,
         startX: event.clientX,
         startY: event.clientY,
+        lastX: event.clientX,
+        lastTime: event.timeStamp,
+        velocity: 0,
+        axis: "",
         moved: false
       };
     });
 
     grid.addEventListener("pointermove", event => {
-      if (!swipeStart || event.pointerId !== swipeStart.pointerId) return;
-      const dx = event.clientX - swipeStart.startX;
-      const dy = event.clientY - swipeStart.startY;
-      if (Math.abs(dx) >= 8 || Math.abs(dy) >= 8) swipeStart.moved = true;
-      if (Math.abs(dx) > Math.abs(dy) * 1.25 && Math.abs(dx) >= 40) {
-        swipeStart.horizontal = true;
-      }
-    });
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      const dx = event.clientX - dragState.startX;
+      const dy = event.clientY - dragState.startY;
 
-    grid.addEventListener("pointerup", event => {
-      if (!swipeStart || event.pointerId !== swipeStart.pointerId) return;
-
-      const dx = event.clientX - swipeStart.startX;
-      const dy = event.clientY - swipeStart.startY;
-      const isHorizontalSwipe = Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.25;
-      if (isHorizontalSwipe) {
-        const direction = dx < 0 ? 1 : -1;
-        const nextIndex = clampIndex(selectedIndex + direction);
-        if (nextIndex !== selectedIndex) {
-          suppressClick = true;
-          updateWall(nextIndex, false, true);
+      if (!dragState.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 7) {
+        dragState.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y";
+        dragState.moved = true;
+        if (dragState.axis === "x") {
+          grid.setPointerCapture(event.pointerId);
+          dragging = true;
+          grid.classList.add("is-dragging");
+          beginUserMotion();
         }
       }
 
-      resetSwipe();
+      if (dragState.axis !== "x") return;
+      if (event.cancelable) event.preventDefault();
+
+      const now = event.timeStamp;
+      const elapsed = Math.max(8, now - dragState.lastTime) / 1000;
+      const deltaX = event.clientX - dragState.lastX;
+      const step = Math.max(96, sleeveSize * .64);
+      const nextPosition = clampIndex(galleryPosition - deltaX / step);
+      const instantaneousVelocity = (nextPosition - galleryPosition) / elapsed;
+      dragState.velocity = dragState.velocity * .35 + instantaneousVelocity * .65;
+      dragState.lastX = event.clientX;
+      dragState.lastTime = now;
+      galleryPosition = nextPosition;
+      galleryTarget = nextPosition;
+      galleryVelocity = dragState.velocity;
+      renderGallery();
+      if (!animationFrame) animationFrame = requestAnimationFrame(animateGallery);
     });
 
-    grid.addEventListener("pointercancel", resetSwipe);
+    window.addEventListener("pointerup", event => {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      if (dragState.axis === "x") {
+        suppressClick = true;
+        dragging = false;
+        grid.classList.remove("is-dragging");
+        const projectedPosition = galleryPosition + dragState.velocity * .18;
+        galleryTarget = clampIndex(Math.round(projectedPosition));
+        galleryVelocity = dragState.velocity * .35;
+        animateToTarget();
+      } else if (dragState.moved && dragState.axis === "y") {
+        suppressClick = event.pointerType !== "touch";
+      }
+      dragState = null;
+    }, true);
 
-    grid.addEventListener("keydown", event => {
-      const button = event.target.closest(".cover-select");
-      if (!button) return;
-      let nextIndex = Number(button.dataset.index);
-      if (event.key === "ArrowLeft") nextIndex = clampIndex(nextIndex - 1);
-      else if (event.key === "ArrowRight") nextIndex = clampIndex(nextIndex + 1);
-      else if (event.key === "Home") nextIndex = 0;
-      else if (event.key === "End") nextIndex = songs.length - 1;
-      else return;
+    window.addEventListener("pointercancel", event => {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      dragging = false;
+      dragState = null;
+      grid.classList.remove("is-dragging");
+      galleryVelocity = 0;
+      galleryTarget = clampIndex(Math.round(galleryPosition));
+      animateToTarget();
+    }, true);
+
+    grid.addEventListener("wheel", event => {
+      if (event.ctrlKey) return;
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) * .5
+        ? event.deltaX
+        : event.deltaY;
+      if (!delta) return;
+      const normalizedDelta = delta * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? grid.clientWidth
+          : 1);
+      const nextTarget = clampIndex(galleryTarget + normalizedDelta * .0075);
+      if (nextTarget === galleryTarget) return;
       event.preventDefault();
-      updateWall(nextIndex, true, true);
+      beginUserMotion();
+      galleryTarget = nextTarget;
+      animateToTarget();
+      clearTimeout(wheelSettleTimer);
+      wheelSettleTimer = window.setTimeout(() => {
+        galleryTarget = clampIndex(Math.round(galleryTarget));
+        animateToTarget();
+      }, 170);
+    }, { passive: false });
+
+    document.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if (event.target.closest("input, textarea, select, [contenteditable='true'], .music-search")) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      moveBy(event.key === "ArrowRight" ? 1 : -1, true);
     });
 
-    document.getElementById("previous-record").addEventListener("click", () => {
-      updateWall(selectedIndex - 1, false, true);
-    });
-    document.getElementById("next-record").addEventListener("click", () => {
-      updateWall(selectedIndex + 1, false, true);
-    });
+    document.getElementById("previous-record").addEventListener("click", () => moveBy(-1));
+    document.getElementById("next-record").addEventListener("click", () => moveBy(1));
+    momentToggle.addEventListener("click", toggleMomentPlayback);
   }
 
-  function updateWall(index, focus = false, userTriggered = false) {
-    if (!songs.length) return;
-    const previousIndex = selectedIndex;
-    selectedIndex = Math.min(Math.max(index, 0), songs.length - 1);
-    const selectedSongChanged = selectedIndex !== previousIndex;
-    grid.scrollLeft = 0;
-    const radius = getWallRadius();
-    const slotStep = Number.parseFloat(getComputedStyle(grid).getPropertyValue("--slot-step")) || 118;
-    const selectedSong = songs[selectedIndex];
+  function clampPosition(value) {
+    return Math.max(0, Math.min(value, songs.length - 1));
+  }
 
-    grid.querySelectorAll(".song-card").forEach((card, cardIndex) => {
-      card.classList.remove("is-credits-open");
-      let offset = cardIndex - selectedIndex;
-      if (offset > songs.length / 2) offset -= songs.length;
-      if (offset < -songs.length / 2) offset += songs.length;
+  function beginUserMotion() {
+    if (!selectionIntent) selectionOriginIndex = settledIndex;
+    selectionIntent = true;
+  }
 
-      const distance = Math.abs(offset);
-      const visible = distance <= radius;
+  function moveToSong(index, focus = false) {
+    if (!Number.isInteger(index) || index < 0 || index >= songs.length) return;
+    beginUserMotion();
+    galleryVelocity = 0;
+    galleryTarget = index;
+    focusAfterMotion ||= focus;
+    animateToTarget();
+  }
+
+  function moveBy(step, focus = false) {
+    const destination = clampPosition(Math.round(galleryTarget) + step);
+    if (destination === galleryTarget) return;
+    moveToSong(destination, focus);
+  }
+
+  function animateToTarget() {
+    if (reducedMotion.matches) {
+      galleryPosition = galleryTarget;
+      galleryVelocity = 0;
+      renderGallery();
+      finishMotion();
+      return;
+    }
+    if (!animationFrame) {
+      lastFrameTime = 0;
+      animationFrame = requestAnimationFrame(animateGallery);
+    }
+  }
+
+  function animateGallery(timestamp) {
+    animationFrame = 0;
+    const elapsed = lastFrameTime ? Math.min((timestamp - lastFrameTime) / 1000, .04) : 1 / 60;
+    lastFrameTime = timestamp;
+
+    if (!dragging) {
+      const difference = galleryTarget - galleryPosition;
+      galleryVelocity += (difference * 72 - galleryVelocity * 17) * elapsed;
+      galleryPosition = clampPosition(galleryPosition + galleryVelocity * elapsed);
+    }
+
+    renderGallery();
+    if (!dragging && Math.abs(galleryTarget - galleryPosition) < .001 &&
+        Math.abs(galleryVelocity) < .01) {
+      galleryPosition = galleryTarget;
+      galleryVelocity = 0;
+      renderGallery();
+      lastFrameTime = 0;
+      finishMotion();
+      return;
+    }
+    animationFrame = requestAnimationFrame(animateGallery);
+  }
+
+  function finishMotion() {
+    const finalIndex = Math.round(galleryPosition);
+    if (finalIndex !== selectedIndex) setSelectedSong(finalIndex);
+    settledIndex = selectedIndex;
+
+    if (selectionIntent) {
+      const shouldPlayMoment = selectedIndex !== selectionOriginIndex;
+      selectionIntent = false;
+      if (shouldPlayMoment) {
+        if (!momentsLoaded) userSelectionPending = true;
+        playMomentForSong(songs[selectedIndex]);
+      }
+    }
+
+    if (focusAfterMotion) {
+      focusAfterMotion = false;
+      cards[selectedIndex]?.querySelector(".cover-select")?.focus({ preventScroll: true });
+    }
+  }
+
+  function setSelectedSong(index) {
+    const previousCard = cards[selectedIndex];
+    if (previousCard) {
+      previousCard.classList.remove("is-selected", "is-credits-open");
+      const previousButton = previousCard.querySelector(".cover-select");
+      previousButton.setAttribute("aria-pressed", "false");
+      previousButton.tabIndex = -1;
+    }
+
+    selectedIndex = index;
+    const song = songs[selectedIndex];
+    const card = cards[selectedIndex];
+    if (card) {
+      card.classList.add("is-selected");
       const button = card.querySelector(".cover-select");
-      const direction = Math.sign(-offset);
-      const compact = grid.clientWidth <= 600;
-      const yaw = offset === 0 ? -18 : direction * Math.min(22 + distance * 10, 66);
-      const pitch = offset === 0 ? (compact ? -10 : -12) : 0;
-      const depth = offset === 0 ? (compact ? 92 : 108) : -Math.min(distance * (compact ? 27 : 32), compact ? 86 : 112);
-      const vertical = distance === 0 ? 0 : -Math.min(distance * 2.5, 9);
-      const scale = 1 - Math.min(distance * .035, .14);
-      const thickness = compact ? 5 : 8;
-      const layer = 100 - Math.abs(offset) + (offset === 0 ? 10 : 0);
+      button.setAttribute("aria-pressed", "true");
+      button.tabIndex = 0;
+      const cover = button.querySelector(".cover");
+      if (cover) {
+        cover.loading = "eager";
+        cover.fetchPriority = "high";
+      }
+    }
 
-      card.classList.toggle("is-wall-visible", visible);
-      card.classList.toggle("is-selected", offset === 0);
-      card.style.setProperty("--offset-x", `${offset * slotStep}px`);
+    selectedTitle.textContent = song.title;
+    selectedArtist.textContent = [song.artist, song.album].filter(Boolean).join(" · ");
+    updateMomentToggle();
+  }
+
+  function measureGallery() {
+    const firstCard = cards[0];
+    const parsedSize = firstCard ? Number.parseFloat(getComputedStyle(firstCard).width) : NaN;
+    if (Number.isFinite(parsedSize) && parsedSize > 0) sleeveSize = parsedSize;
+  }
+
+  function renderGallery() {
+    if (!songs.length) return;
+    const centerIndex = Math.round(galleryPosition);
+    if (centerIndex !== selectedIndex) setSelectedSong(centerIndex);
+
+    const radius = getWallRadius();
+    const first = Math.max(0, centerIndex - radius);
+    const last = Math.min(songs.length - 1, centerIndex + radius);
+    const nextVisible = new Set();
+    for (let index = first; index <= last; index++) nextVisible.add(index);
+
+    for (const index of visibleCards) {
+      if (nextVisible.has(index)) continue;
+      const card = cards[index];
+      card.classList.remove("is-wall-visible");
+      card.inert = true;
+      card.setAttribute("aria-hidden", "true");
+    }
+
+    for (const index of nextVisible) {
+      const card = cards[index];
+      const offset = index - galleryPosition;
+      const distance = Math.abs(offset);
+      const direction = Math.sign(offset);
+      const fan = distance * .57 + distance * distance * .028;
+      const x = direction * sleeveSize * fan;
+      const yaw = -direction * 72 * (1 - Math.exp(-.42 * distance));
+      const depth = 46 - distance * 29 - distance * distance * 3;
+      const vertical = -Math.min(distance * 2, 10);
+      const scale = offset === 0 ? 1.035 : 1 - Math.min(distance * .047, .22);
+      const thickness = grid.clientWidth <= 600 ? 5 : 7;
+
+      if (!visibleCards.has(index)) {
+        card.classList.add("is-wall-visible");
+        card.inert = false;
+        card.setAttribute("aria-hidden", "false");
+        loadCoverForCard(card);
+      }
+      card.classList.toggle("is-selected", index === selectedIndex);
+      card.style.setProperty("--offset-x", `${x}px`);
       card.style.setProperty("--offset-y", `${vertical}px`);
       card.style.setProperty("--yaw", `${yaw}deg`);
-      card.style.setProperty("--pitch", `${pitch}deg`);
+      card.style.setProperty("--label-yaw", `${-yaw}deg`);
       card.style.setProperty("--depth", `${depth}px`);
       card.style.setProperty("--scale", String(scale));
       card.style.setProperty("--sleeve-thickness", `${thickness}px`);
       card.style.setProperty("--sleeve-half-thickness", `${thickness / 2}px`);
-      card.style.setProperty("--cast-shadow", String(offset === 0 ? .25 : Math.max(.11, .2 - distance * .022)));
-      card.style.setProperty("--face-shade", String(Math.min(distance * .035, .13)));
-      card.style.setProperty("--layer", String(layer));
-      card.inert = !visible;
-      card.setAttribute("aria-hidden", String(!visible));
-      button.setAttribute("aria-pressed", String(offset === 0));
-      button.tabIndex = offset === 0 ? 0 : -1;
-      if (offset === 0) {
-        const cover = button.querySelector(".cover");
-        if (cover) {
-          cover.loading = "eager";
-          cover.fetchPriority = "high";
-        }
-      }
-    });
-
-    selectedTitle.textContent = selectedSong.title;
-
-    if (userTriggered && selectedSongChanged) {
-      userSelectionPending = true;
-      playMomentForSong(selectedSong);
+      card.style.setProperty("--cast-shadow", String(Math.max(.08, .24 - distance * .025)));
+      card.style.setProperty("--face-shade", String(Math.min(distance * .024, .17)));
+      card.style.setProperty("--label-opacity", String(Math.max(.2, 1 - distance * .14)));
+      card.style.setProperty("--layer", String(1000 - Math.round(distance * 10) + (index === selectedIndex ? 100 : 0)));
     }
 
+    visibleCards = nextVisible;
     grid.classList.add("wall-ready");
-    if (focus) grid.querySelector(`.cover-select[data-index="${selectedIndex}"]`).focus({ preventScroll: true });
   }
 
   function getWallRadius() {
-    const width = grid.clientWidth;
-    return width < 340 ? 1 : width <= 850 ? 2 : 4;
+    const stageHalfWidth = grid.clientWidth / 2;
+    let radius = 1;
+    for (let distance = 1; distance <= 8; distance++) {
+      const yaw = 72 * (1 - Math.exp(-.42 * distance)) * Math.PI / 180;
+      const scale = 1 - Math.min(distance * .047, .22);
+      const centerX = sleeveSize * (distance * .57 + distance * distance * .028);
+      const projectedHalfWidth = sleeveSize * Math.cos(yaw) * scale / 2;
+      if (centerX - projectedHalfWidth > stageHalfWidth + 8) break;
+      radius = distance;
+    }
+    return radius;
+  }
+
+  function scheduleGalleryResize() {
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      measureGallery();
+      renderGallery();
+    });
   }
 
   /* 万一某个 webp 取不到，退回该首歌的原始 JPG，避免出现破图。 */
@@ -642,6 +888,25 @@
         img.src = fallback;
       });
     });
+  }
+
+  function loadCoverForCard(card) {
+    const image = card.querySelector(".cover[data-src]");
+    if (!image) return;
+    image.dataset.coverRequested = "true";
+    image.loading = card.classList.contains("is-selected") ? "eager" : "lazy";
+    if (card.classList.contains("is-selected")) image.fetchPriority = "high";
+    const source = image.dataset.src;
+    image.removeAttribute("data-src");
+    if (image.dataset.sizes) {
+      image.sizes = image.dataset.sizes;
+      image.removeAttribute("data-sizes");
+    }
+    if (image.dataset.srcset) {
+      image.srcset = image.dataset.srcset;
+      image.removeAttribute("data-srcset");
+    }
+    image.src = source;
   }
 
   async function loadSongs() {
@@ -679,13 +944,8 @@
     }
   });
 
-  let resizeTimer = 0;
-  const scheduleWallLayout = () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => updateWall(selectedIndex), 80);
-  };
-  window.addEventListener("resize", scheduleWallLayout);
-  if ("ResizeObserver" in window) new ResizeObserver(() => updateWall(selectedIndex)).observe(grid);
+  window.addEventListener("resize", scheduleGalleryResize);
+  if ("ResizeObserver" in window) new ResizeObserver(scheduleGalleryResize).observe(grid);
 
   /* 页脚年份：拿不到元素就跳过。
      这里刻意保留非空判断 —— 同一个脚本里若有一句「拿到元素就直接用」

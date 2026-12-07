@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="/site-nav.css?v=8">
   <link rel="stylesheet" href="/collection-states.css?v=2">
   <link rel="stylesheet" href="/back-to-top.css?v=1">
-  <link rel="stylesheet" href="/music/style.css?v=34">
+  <link rel="stylesheet" href="/music/style.css?v=35">
   <title>Music</title>
 </head>
 
@@ -89,10 +89,16 @@
           </button>
           <div class="gallery-caption" aria-live="polite" aria-atomic="true">
             <h2 id="selected-title"></h2>
+            <p id="selected-artist"></p>
           </div>
-          <button class="gallery-step" id="next-record" type="button" aria-label="下一张唱片">
-            <span aria-hidden="true">→</span>
-          </button>
+          <div class="gallery-actions">
+            <button class="moment-toggle" id="moment-toggle" type="button" aria-label="播放 Moment" title="播放 Moment" hidden>
+              <span class="moment-toggle-icon" aria-hidden="true">▶</span>
+            </button>
+            <button class="gallery-step" id="next-record" type="button" aria-label="下一张唱片">
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -107,7 +113,7 @@
 
   <script src="/site-nav.js?v=8" defer></script>
   <script src="/collection-common.js?v=1" defer></script>
-  <script src="/music/script.js?v=39" defer></script>
+  <script src="/music/script.js?v=40" defer></script>
 <script src="/back-to-top.js?v=1" defer></script>
 </body>
 </html>

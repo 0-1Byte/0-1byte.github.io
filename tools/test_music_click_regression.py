@@ -17,12 +17,23 @@ class MusicClickRegressionTest(unittest.TestCase):
         self.assertIn(".external", CSS)
         self.assertIn("grid.addEventListener(\"click\"", JS)
         self.assertIn(".cover-select", JS)
-        self.assertIn("const layer = 100 - Math.abs(offset) + (offset === 0 ? 10 : 0);", JS)
+        self.assertIn("grid.addEventListener(\"pointermove\"", JS)
+        self.assertIn("grid.addEventListener(\"wheel\"", JS)
+        self.assertIn("requestAnimationFrame(animateGallery)", JS)
+        self.assertIn("function renderGallery()", JS)
+        self.assertNotIn("function updateWall", JS)
+        self.assertIn('draggable="false"', JS)
 
     def test_all_cards_use_button_based_selection(self):
         self.assertIn('class="cover-select"', JS)
         self.assertIn('data-index="${index}"', JS)
         self.assertIn('aria-label="选择唱片：${escapeHtml(title)}"', JS)
+
+    def test_motion_and_mobile_layout_respect_user_preferences(self):
+        self.assertIn('window.matchMedia("(prefers-reduced-motion: reduce)")', JS)
+        self.assertIn("touch-action: pan-y pinch-zoom;", CSS)
+        self.assertIn("perspective:", CSS)
+        self.assertIn("pointer-events: none;", CSS)
 
 
 if __name__ == "__main__":
