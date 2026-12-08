@@ -126,5 +126,22 @@
     "note": "",
     "url": "https://book.douban.com/subject/35060088/",
     "img": "德米安-平面-81d60e32"
+  },
+  {
+    "id": "重来",
+    "title": "重来：更为简单有效的商业思维",
+    "author": "[美] 贾森·弗里德（Jason Fried） / [丹] 戴维·海涅迈尔·汉森（David Heinemeier Hansson）",
+    "translator": "李瑜偲",
+    "originalTitle": "Rework",
+    "publisher": "中信出版社",
+    "year": 2010,
+    "isbn": "9787508623610",
+    "binding": "平装",
+    "edition": "中文版",
+    "cover": "covers/重来.jpg",
+    "status": "",
+    "note": "",
+    "url": "https://book.douban.com/subject/5320866/",
+    "img": "重来-eef38452"
   }
 ]
