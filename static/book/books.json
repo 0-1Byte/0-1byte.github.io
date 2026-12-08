@@ -97,7 +97,7 @@
   {
     "id": "倦怠社会",
     "title": "倦怠社会",
-    "author": "[德] 韩炳哲（Byung-Chul Han）",
+    "author": "[德] 韩炳哲",
     "originalTitle": "Müdigkeitsgesellschaft",
     "publisher": "中信出版集团",
     "year": 2019,
@@ -113,7 +113,7 @@
   {
     "id": "德米安",
     "title": "德米安",
-    "author": "[德] 赫尔曼·黑塞（Hermann Hesse）",
+    "author": "[德] 赫尔曼·黑塞",
     "subtitle": "埃米尔·辛克莱年少时的故事",
     "originalTitle": "Demian: Die Geschichte von Emil Sinclairs Jugend",
     "publisher": "天津人民出版社",
@@ -130,8 +130,7 @@
   {
     "id": "重来",
     "title": "重来：更为简单有效的商业思维",
-    "author": "[美] 贾森·弗里德（Jason Fried） / [丹] 戴维·海涅迈尔·汉森（David Heinemeier Hansson）",
-    "translator": "李瑜偲",
+    "author": "[美] 贾森·弗里德 / [丹] 戴维·海涅迈尔·汉森",
     "originalTitle": "Rework",
     "publisher": "中信出版社",
     "year": 2010,
