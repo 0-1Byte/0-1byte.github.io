@@ -3436,5 +3436,20 @@
     "url": "https://soko.bandcamp.com/track/we-might-be-dead-by-tomorrow",
     "label": "Babycat Records / Because Music",
     "img": "soko-we-might-be-dead-by-tomorrow-146a56cc"
+  },
+  {
+    "id": "khalil-fong-1234567",
+    "title": "1234567",
+    "artist": "Khalil Fong",
+    "lyricist": "大伟哥",
+    "composer": "方大同",
+    "cover": "/music/assets/%E6%96%B9%E5%A4%A7%E5%90%8C-%E4%B8%BA%E4%BD%A0%E5%86%99%E7%9A%84%E6%AD%8C.jpg",
+    "album": "Orange Moon",
+    "year": 2008,
+    "tags": [
+      "Mandopop"
+    ],
+    "url": "https://music.apple.com/us/album/1234567/313404785?i=313404806&uo=4",
+    "img": "方大同-为你写的歌-47bc9182"
   }
 ]
